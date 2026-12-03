@@ -1,0 +1,133 @@
+# Git Worktree Master
+
+A VS Code sidebar for git worktrees, and for the AI coding agents (Claude Code, Codex, Aider, Gemini CLI, Copilot, Cursor agents…) running in them.
+
+It answers the questions you have when several worktrees and agents are in flight:
+
+- What's in each worktree right now (uncommitted changes, unmerged commits)?
+- Which agent is working, and which one stopped and is waiting for me?
+- Will these branches conflict with each other or with `main`?
+- Which worktrees are merged and safe to delete, and how much disk are they using?
+- What was this worktree for again?
+
+## The Worktrees view
+
+Each worktree row shows its branch plus a compact summary:
+
+| Badge | Meaning |
+| --- | --- |
+| `[review]` + icon colour | Your label for the worktree. |
+| `claude working` / `claude idle` | An agent process is running in this worktree. Its icon spins while files are changing. **Idle** means nothing has changed recently, so the agent is either done or waiting for input. The view badge counts idle agents. |
+| `this window` / `open in another window` | Which VS Code windows have it open. |
+| `✎3` | Uncommitted files. |
+| `+5` | Commits not in the base branch. |
+| `↑1 ↓2` | Ahead/behind its upstream. |
+| `#123 ✓` / `#123 ✗` / `#123 merged` | GitHub PR state, checks and review (via `gh`). |
+| `⚠ conflicts with origin/main` | `git merge-tree` predicts conflicts when merging the base branch. |
+| `⚠ overlaps feature-y` | Another worktree modifies the same files, committed or not. |
+| `stale 21d ago` | No activity for longer than `staleAfterDays`. |
+| `1.2 GB` | Disk usage, after you run **Show Disk Usage**. |
+
+Expand a worktree to see:
+- **Note**: what the worktree is for. Click to edit.
+- **Agent**: its pid and the time of its last change.
+- **Pull request**: click to open it.
+- **Conflict Radar**: files that will conflict with the base branch, and the other worktrees that touch the same files. Click a file to diff it against the base branch or between the two worktrees.
+- **Staged / Changes / Untracked / Merge Conflicts**: click a file for its diff.
+- **Commits not in `origin/main`**: unpushed commits have a cloud-upload icon. Expand a commit to diff its files.
+
+## Actions
+
+**Create Worktree** (+ button): from a new branch, a local branch, a remote branch, a GitHub PR number or a tag/commit. It asks *what is this worktree for?* and saves the answer as the note. Then it sets up the worktree:
+- copies `copyFiles` and anything matched by `.worktreeinclude` (Claude Code's convention, gitignore syntax)
+- symlinks `symlinkFiles`
+- writes a per-worktree env file with unique ports (see below)
+- runs `postCreateCommand`
+- opens the worktree or starts an agent in it
+
+**Start Agent**: opens a terminal in the worktree and runs `agents.command` (default `claude`), passing the note as the prompt. It warns you if an agent is already running there.
+
+**Review All Changes**: opens one multi-file diff of everything the worktree would contribute, i.e. commits since it branched from the base branch plus uncommitted work.
+
+**Compare With…**: multi-file diff of this worktree against another worktree (both working trees, uncommitted changes included), the base branch, `HEAD`, or any ref. Useful when you've had several agents attempt the same task and want to pick the best one.
+
+**Labels & notes**: shared across all VS Code windows on this machine.
+
+**Remove Worktree**: before removing, it warns if an agent is running, if the worktree is open somewhere, about unpushed or unmerged commits, and about PR state. Nothing is lost silently:
+- Uncommitted work is saved as a **snapshot** first. So are small ignored files that `git worktree remove` would otherwise delete silently (an edited `.env`, `notes.md`, a scratch DB). Rebuildable folders (`node_modules`, `.venv`, `dist`, …) are skipped.
+- If you also delete the branch and it isn't merged, its tip is snapshotted before the force-delete.
+- **Snapshots** (at the bottom of the tree) can be viewed as a diff, restored as a new worktree (uncommitted work comes back as uncommitted changes), or deleted. They are local refs under `refs/worktree-snapshots/`, so `git push` doesn't send them.
+
+**Clean Up Merged & Stale Worktrees**: fetches, then lists removable worktrees:
+- preselected: PR merged, no commits outside the base branch, or remote branch deleted (typical after a squash-merge)
+- listed but not preselected: PR closed without merging, or stale
+
+It never lists worktrees that have uncommitted changes, are open in a window, have an agent running, or are locked.
+
+**Show Disk Usage**: measures every worktree and offers cleanup.
+
+**Orphaned Folders**: a worktree folder can lose its link to git when its record in `.git/worktrees` is deleted or pruned, or when its `.git` file gets emptied. Git then ignores the folder completely: its changes are invisible, and any repo that contains it reports thousands of untracked files. The extension finds such folders next to the repo (and in `.claude/worktrees`, `.worktrees`, or open in the window) and lists them under **Orphaned Folders**. **Re-attach** reconnects one without touching its files:
+- If the record survived, it restores the link (`git worktree repair`).
+- Otherwise it creates a new record on a branch you pick. Branches whose names match the folder are suggested first. `git status` then shows how the folder differs from that branch.
+
+**Exclude Nested Worktrees**: worktrees inside the repo (e.g. `.claude/worktrees/*`) cause duplicate search results and slow file watching. The extension offers once to add them to `files.exclude`, `search.exclude` and `files.watcherExclude`.
+
+Also: switch worktrees from the status bar, open in a new window or this one, add to workspace, open terminal, pull/push in a terminal, create/open PR, lock/unlock, move, prune, copy path/branch.
+
+## Running agents in parallel without collisions
+
+Worktrees isolate files, but not ports, containers or databases. Set `worktreeMaster.env.file` (e.g. `.env.worktree`) and each new worktree gets a stable slot number:
+
+```sh
+WORKTREE_NAME=feature-x
+WORKTREE_SLOT=2
+WORKTREE_PORT_OFFSET=20
+COMPOSE_PROJECT_NAME=myrepo-feature-x
+PORT=3020          # from worktreeMaster.env.ports: { "PORT": 3000, "DB_PORT": 5432 }
+DB_PORT=5452
+```
+
+Load it from your dev scripts or `docker compose --env-file .env.worktree`. The file is added to `.git/info/exclude` so agents won't commit it. **Write Env File** (right-click a worktree) regenerates it for existing worktrees.
+
+## How detection works
+
+- **Agents**: every `agents.pollSeconds` it lists processes whose executable (or script, for `node`/`python` launchers) matches `agents.processNames`, and maps each process's working directory to a worktree. Linux, WSL and macOS only.
+- **Other windows**: each window writes a small heartbeat file to the extension's global storage.
+- **Working vs idle**: based on the newest modification time across the worktree's changed files, its index and its HEAD reflog.
+- **Refresh**: it watches the shared `.git` directory for commits, checkouts, staging and branch changes in any worktree, refreshes on focus and save, and polls every `autoRefreshInterval` seconds while the view is visible.
+
+## Settings
+
+| Setting | Default | |
+| --- | --- | --- |
+| `pathTemplate` | `${repoParent}/${repoName}.${branch}` | Where new worktrees go, e.g. `${repoRoot}/.worktrees/${branch}`. |
+| `baseBranch` | auto | What "unmerged" means. Auto-detects `origin/HEAD`, then `origin/main`, `origin/master`, `main`, `master`, `develop`. |
+| `copyFiles` / `symlinkFiles` | `[]` | Untracked files to copy or link into new worktrees. |
+| `postCreateCommand` | `""` | e.g. `npm install`. |
+| `openAfterCreate` | `ask` | `ask`, `newWindow`, `currentWindow`, `addToWorkspace`, `startAgent`, `none`. |
+| `env.file`, `env.ports`, `env.portStep` | off, `{PORT: 3000}`, `10` | Per-worktree env file. |
+| `agents.command` | `claude` | Used by Start Agent; `${prompt}` placeholder supported. |
+| `agents.detect`, `agents.processNames`, `agents.pollSeconds`, `agents.activeSeconds`, `agents.notifyWhenIdle` | on, common agents, `10`, `90`, on | Agent detection. |
+| `github.enabled`, `github.ghPath` | on, `gh` | PR status. |
+| `snapshotBeforeRemove` | on | Safety net on removal. |
+| `regenerablePaths` | `node_modules`, `.venv`, … | Ignored paths that are fine to lose. |
+| `staleAfterDays` | `14` | |
+| `sortBy` | `name` | or `activity`. |
+| `autoRefreshInterval` | `30` | Seconds; `0` disables polling. |
+
+All settings are under `worktreeMaster.`.
+
+## Install
+
+From the VS Code Marketplace: search for **Git Worktree Master**, or run `code --install-extension aashishwastaken.git-worktree-master`. Cursor, VSCodium and other Open VSX editors use the same ID.
+
+## Development
+
+```sh
+npm install
+npm test          # compiles; runs tests against real temp repos (git, snapshots, conflicts, agents, PR parsing)
+npm run package   # produces git-worktree-master.vsix
+code --install-extension git-worktree-master.vsix --force
+```
+
+Press F5 in this folder to launch an Extension Development Host.

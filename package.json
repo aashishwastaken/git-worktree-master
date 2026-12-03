@@ -1,0 +1,871 @@
+{
+  "name": "git-worktree-master",
+  "displayName": "Git Worktree Master",
+  "description": "Manage git worktrees and the AI agents working in them: changes, unmerged commits, PR status, conflict radar, agent activity, notes, safe cleanup with snapshots.",
+  "version": "0.2.0",
+  "publisher": "aashishwastaken",
+  "author": {
+    "name": "Aashish Prasad"
+  },
+  "license": "MIT",
+  "icon": "resources/icon.png",
+  "galleryBanner": {
+    "color": "#1f2937",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aashishwastaken/git-worktree-master.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aashishwastaken/git-worktree-master/issues"
+  },
+  "homepage": "https://github.com/aashishwastaken/git-worktree-master#readme",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Other"
+  ],
+  "keywords": [
+    "git",
+    "worktree",
+    "worktrees",
+    "branch",
+    "agents",
+    "claude",
+    "copilot",
+    "codex",
+    "parallel"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "worktreeMaster",
+          "title": "Worktrees",
+          "icon": "resources/worktree.svg"
+        }
+      ]
+    },
+    "views": {
+      "worktreeMaster": [
+        {
+          "id": "worktreeMaster.worktrees",
+          "name": "Worktrees",
+          "icon": "resources/worktree.svg",
+          "contextualTitle": "Git Worktrees"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "worktreeMaster.worktrees",
+        "contents": "Open a folder that is inside a Git repository to manage its worktrees.\n[Open Folder](command:workbench.action.files.openFolder)",
+        "when": "worktreeMaster.state == noFolder"
+      },
+      {
+        "view": "worktreeMaster.worktrees",
+        "contents": "None of the folders open in this window are inside a Git repository.",
+        "when": "worktreeMaster.state == noRepo"
+      }
+    ],
+    "commands": [
+      {
+        "command": "worktreeMaster.refresh",
+        "title": "Refresh",
+        "category": "Worktrees",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "worktreeMaster.create",
+        "title": "Create Worktree…",
+        "category": "Worktrees",
+        "icon": "$(add)"
+      },
+      {
+        "command": "worktreeMaster.switch",
+        "title": "Switch Worktree…",
+        "category": "Worktrees",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "worktreeMaster.openInNewWindow",
+        "title": "Open in New Window",
+        "category": "Worktrees",
+        "icon": "$(empty-window)"
+      },
+      {
+        "command": "worktreeMaster.openInCurrentWindow",
+        "title": "Open in This Window",
+        "category": "Worktrees",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "worktreeMaster.addToWorkspace",
+        "title": "Add to Workspace",
+        "category": "Worktrees",
+        "icon": "$(root-folder)"
+      },
+      {
+        "command": "worktreeMaster.openTerminal",
+        "title": "Open Terminal",
+        "category": "Worktrees",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "worktreeMaster.startAgent",
+        "title": "Start Agent in Worktree…",
+        "category": "Worktrees",
+        "icon": "$(hubot)"
+      },
+      {
+        "command": "worktreeMaster.revealInOS",
+        "title": "Reveal in File Manager",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.copyPath",
+        "title": "Copy Path",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.copyBranchName",
+        "title": "Copy Branch Name",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.remove",
+        "title": "Remove Worktree…",
+        "category": "Worktrees",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "worktreeMaster.lock",
+        "title": "Lock…",
+        "category": "Worktrees",
+        "icon": "$(lock)"
+      },
+      {
+        "command": "worktreeMaster.unlock",
+        "title": "Unlock",
+        "category": "Worktrees",
+        "icon": "$(unlock)"
+      },
+      {
+        "command": "worktreeMaster.move",
+        "title": "Move…",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.prune",
+        "title": "Prune Missing Worktrees…",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.cleanup",
+        "title": "Clean Up Merged & Stale Worktrees…",
+        "category": "Worktrees",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "worktreeMaster.pull",
+        "title": "Pull",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.push",
+        "title": "Push",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.fetch",
+        "title": "Fetch All Remotes",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.setLabel",
+        "title": "Set Label…",
+        "category": "Worktrees",
+        "icon": "$(tag)"
+      },
+      {
+        "command": "worktreeMaster.editNote",
+        "title": "Edit Note…",
+        "category": "Worktrees",
+        "icon": "$(note)"
+      },
+      {
+        "command": "worktreeMaster.clearLabelAndNote",
+        "title": "Clear Label & Note",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.review",
+        "title": "Review All Changes",
+        "category": "Worktrees",
+        "icon": "$(diff-multiple)"
+      },
+      {
+        "command": "worktreeMaster.compareWith",
+        "title": "Compare With…",
+        "category": "Worktrees",
+        "icon": "$(git-compare)"
+      },
+      {
+        "command": "worktreeMaster.openChange",
+        "title": "Open Changes",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.openFile",
+        "title": "Open File",
+        "category": "Worktrees",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "worktreeMaster.openCommitChange",
+        "title": "Open Changes",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.openBaseConflict",
+        "title": "Compare With Base",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.openOverlapFile",
+        "title": "Compare Between Worktrees",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.copyCommitSha",
+        "title": "Copy Commit SHA",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.viewCommit",
+        "title": "View Commit Message",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.openPullRequest",
+        "title": "Open Pull Request",
+        "category": "Worktrees",
+        "icon": "$(git-pull-request)"
+      },
+      {
+        "command": "worktreeMaster.createPullRequest",
+        "title": "Create Pull Request",
+        "category": "Worktrees",
+        "icon": "$(git-pull-request-create)"
+      },
+      {
+        "command": "worktreeMaster.snapshot",
+        "title": "Save Snapshot of Uncommitted Work",
+        "category": "Worktrees",
+        "icon": "$(archive)"
+      },
+      {
+        "command": "worktreeMaster.viewSnapshot",
+        "title": "View Snapshot",
+        "category": "Worktrees",
+        "icon": "$(diff-multiple)"
+      },
+      {
+        "command": "worktreeMaster.restoreSnapshot",
+        "title": "Restore as New Worktree…",
+        "category": "Worktrees",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "worktreeMaster.deleteSnapshot",
+        "title": "Delete Snapshot",
+        "category": "Worktrees",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "worktreeMaster.diskUsage",
+        "title": "Show Disk Usage",
+        "category": "Worktrees",
+        "icon": "$(database)"
+      },
+      {
+        "command": "worktreeMaster.writeEnvFile",
+        "title": "Write Env File (Unique Ports)",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.excludeNested",
+        "title": "Exclude Nested Worktrees from Explorer & Search",
+        "category": "Worktrees"
+      },
+      {
+        "command": "worktreeMaster.reattach",
+        "title": "Re-attach Orphaned Folder…",
+        "category": "Worktrees",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "worktreeMaster.openOrphan",
+        "title": "Open in New Window",
+        "category": "Worktrees",
+        "icon": "$(empty-window)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "worktreeMaster.openChange",
+          "when": "false"
+        },
+        {
+          "command": "worktreeMaster.openFile",
+          "when": "false"
+        },
+        {
+          "command": "worktreeMaster.openCommitChange",
+          "when": "false"
+        },
+        {
+          "command": "worktreeMaster.openBaseConflict",
+          "when": "false"
+        },
+        {
+          "command": "worktreeMaster.openOverlapFile",
+          "when": "false"
+        },
+        {
+          "command": "worktreeMaster.copyCommitSha",
+          "when": "false"
+        },
+        {
+          "command": "worktreeMaster.viewCommit",
+          "when": "false"
+        },
+        {
+          "command": "worktreeMaster.viewSnapshot",
+          "when": "false"
+        },
+        {
+          "command": "worktreeMaster.restoreSnapshot",
+          "when": "false"
+        },
+        {
+          "command": "worktreeMaster.deleteSnapshot",
+          "when": "false"
+        },
+        {
+          "command": "worktreeMaster.revealInOS",
+          "when": "!remoteName"
+        },
+        {
+          "command": "worktreeMaster.openOrphan",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "worktreeMaster.create",
+          "when": "view == worktreeMaster.worktrees",
+          "group": "navigation@1"
+        },
+        {
+          "command": "worktreeMaster.switch",
+          "when": "view == worktreeMaster.worktrees",
+          "group": "navigation@2"
+        },
+        {
+          "command": "worktreeMaster.refresh",
+          "when": "view == worktreeMaster.worktrees",
+          "group": "navigation@3"
+        },
+        {
+          "command": "worktreeMaster.fetch",
+          "when": "view == worktreeMaster.worktrees",
+          "group": "1_repo@1"
+        },
+        {
+          "command": "worktreeMaster.diskUsage",
+          "when": "view == worktreeMaster.worktrees",
+          "group": "1_repo@2"
+        },
+        {
+          "command": "worktreeMaster.cleanup",
+          "when": "view == worktreeMaster.worktrees",
+          "group": "2_cleanup@1"
+        },
+        {
+          "command": "worktreeMaster.prune",
+          "when": "view == worktreeMaster.worktrees",
+          "group": "2_cleanup@2"
+        },
+        {
+          "command": "worktreeMaster.excludeNested",
+          "when": "view == worktreeMaster.worktrees",
+          "group": "3_settings@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "worktreeMaster.create",
+          "when": "view == worktreeMaster.worktrees && viewItem == repo",
+          "group": "inline"
+        },
+        {
+          "command": "worktreeMaster.create",
+          "when": "view == worktreeMaster.worktrees && viewItem == repo",
+          "group": "1_create"
+        },
+        {
+          "command": "worktreeMaster.cleanup",
+          "when": "view == worktreeMaster.worktrees && viewItem == repo",
+          "group": "2_cleanup@1"
+        },
+        {
+          "command": "worktreeMaster.prune",
+          "when": "view == worktreeMaster.worktrees && viewItem == repo",
+          "group": "2_cleanup@2"
+        },
+        {
+          "command": "worktreeMaster.diskUsage",
+          "when": "view == worktreeMaster.worktrees && viewItem == repo",
+          "group": "2_cleanup@3"
+        },
+        {
+          "command": "worktreeMaster.openInNewWindow",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/",
+          "group": "inline@1"
+        },
+        {
+          "command": "worktreeMaster.openTerminal",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/",
+          "group": "inline@2"
+        },
+        {
+          "command": "worktreeMaster.review",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/",
+          "group": "inline@3"
+        },
+        {
+          "command": "worktreeMaster.remove",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-linked/",
+          "group": "inline@4"
+        },
+        {
+          "command": "worktreeMaster.openInNewWindow",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/",
+          "group": "1_open@1"
+        },
+        {
+          "command": "worktreeMaster.openInCurrentWindow",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/ && viewItem =~ /wt-closed/",
+          "group": "1_open@2"
+        },
+        {
+          "command": "worktreeMaster.addToWorkspace",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/ && viewItem =~ /wt-closed/",
+          "group": "1_open@3"
+        },
+        {
+          "command": "worktreeMaster.openTerminal",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/",
+          "group": "1_open@4"
+        },
+        {
+          "command": "worktreeMaster.startAgent",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/",
+          "group": "1_open@5"
+        },
+        {
+          "command": "worktreeMaster.review",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/",
+          "group": "2_review@1"
+        },
+        {
+          "command": "worktreeMaster.compareWith",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/",
+          "group": "2_review@2"
+        },
+        {
+          "command": "worktreeMaster.openPullRequest",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-pr\\b/",
+          "group": "2_review@3"
+        },
+        {
+          "command": "worktreeMaster.createPullRequest",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/ && viewItem =~ /wt-branch/ && viewItem =~ /wt-nopr/",
+          "group": "2_review@4"
+        },
+        {
+          "command": "worktreeMaster.setLabel",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /^worktree/",
+          "group": "3_meta@1"
+        },
+        {
+          "command": "worktreeMaster.editNote",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /^worktree/",
+          "group": "3_meta@2"
+        },
+        {
+          "command": "worktreeMaster.clearLabelAndNote",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-meta\\b/",
+          "group": "3_meta@3"
+        },
+        {
+          "command": "worktreeMaster.pull",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/ && viewItem =~ /wt-branch/",
+          "group": "4_git@1"
+        },
+        {
+          "command": "worktreeMaster.push",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/ && viewItem =~ /wt-branch/",
+          "group": "4_git@2"
+        },
+        {
+          "command": "worktreeMaster.snapshot",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/",
+          "group": "4_git@3"
+        },
+        {
+          "command": "worktreeMaster.writeEnvFile",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/",
+          "group": "4_git@4"
+        },
+        {
+          "command": "worktreeMaster.revealInOS",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-present/ && !remoteName",
+          "group": "5_tools@1"
+        },
+        {
+          "command": "worktreeMaster.copyPath",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /^worktree/",
+          "group": "5_tools@2"
+        },
+        {
+          "command": "worktreeMaster.copyBranchName",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-branch/",
+          "group": "5_tools@3"
+        },
+        {
+          "command": "worktreeMaster.lock",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-linked/ && viewItem =~ /wt-unlocked/",
+          "group": "6_manage@1"
+        },
+        {
+          "command": "worktreeMaster.unlock",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-locked/",
+          "group": "6_manage@1"
+        },
+        {
+          "command": "worktreeMaster.move",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-linked/ && viewItem =~ /wt-present/ && viewItem =~ /wt-closed/",
+          "group": "6_manage@2"
+        },
+        {
+          "command": "worktreeMaster.remove",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /wt-linked/",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "worktreeMaster.openFile",
+          "when": "view == worktreeMaster.worktrees && viewItem == file",
+          "group": "inline"
+        },
+        {
+          "command": "worktreeMaster.openFile",
+          "when": "view == worktreeMaster.worktrees && viewItem == file",
+          "group": "1_open"
+        },
+        {
+          "command": "worktreeMaster.openFile",
+          "when": "view == worktreeMaster.worktrees && viewItem == commitFile",
+          "group": "1_open"
+        },
+        {
+          "command": "worktreeMaster.viewCommit",
+          "when": "view == worktreeMaster.worktrees && viewItem == commit",
+          "group": "1_commit@1"
+        },
+        {
+          "command": "worktreeMaster.copyCommitSha",
+          "when": "view == worktreeMaster.worktrees && viewItem == commit",
+          "group": "1_commit@2"
+        },
+        {
+          "command": "worktreeMaster.editNote",
+          "when": "view == worktreeMaster.worktrees && viewItem == note",
+          "group": "inline"
+        },
+        {
+          "command": "worktreeMaster.restoreSnapshot",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /^snapshot /",
+          "group": "inline@1"
+        },
+        {
+          "command": "worktreeMaster.deleteSnapshot",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /^snapshot /",
+          "group": "inline@2"
+        },
+        {
+          "command": "worktreeMaster.viewSnapshot",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /^snapshot /",
+          "group": "1_snap@1"
+        },
+        {
+          "command": "worktreeMaster.restoreSnapshot",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /^snapshot /",
+          "group": "1_snap@2"
+        },
+        {
+          "command": "worktreeMaster.deleteSnapshot",
+          "when": "view == worktreeMaster.worktrees && viewItem =~ /^snapshot /",
+          "group": "9_snap@1"
+        },
+        {
+          "command": "worktreeMaster.reattach",
+          "when": "view == worktreeMaster.worktrees && viewItem == orphan",
+          "group": "inline@1"
+        },
+        {
+          "command": "worktreeMaster.reattach",
+          "when": "view == worktreeMaster.worktrees && viewItem == orphan",
+          "group": "1_orphan@1"
+        },
+        {
+          "command": "worktreeMaster.openOrphan",
+          "when": "view == worktreeMaster.worktrees && viewItem == orphan",
+          "group": "1_orphan@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Git Worktree Master",
+      "properties": {
+        "worktreeMaster.pathTemplate": {
+          "type": "string",
+          "default": "${repoParent}/${repoName}.${branch}",
+          "markdownDescription": "Default folder for new worktrees. Variables: `${repoParent}` (folder containing the main worktree), `${repoRoot}` (the main worktree), `${repoName}`, `${branch}` (with `/` replaced by `-`). Relative paths are resolved against the main worktree; `~` is expanded. Example: `${repoRoot}/.worktrees/${branch}`."
+        },
+        "worktreeMaster.baseBranch": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Branch that worktrees are compared against for \"commits not in base\" and merged-worktree cleanup, e.g. `origin/main`. Empty = auto-detect (`origin/HEAD`, then `origin/main`, `origin/master`, `main`, `master`, `develop`)."
+        },
+        "worktreeMaster.copyFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Untracked files or folders to copy from the main worktree into each new worktree, relative to the repo root. `*` and `?` work in the last path segment. Example: `[\".env\", \".env.*\"]`. A `.worktreeinclude` file (gitignore syntax, as used by Claude Code) in the repo root is honoured too."
+        },
+        "worktreeMaster.postCreateCommand": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Shell command to run in a terminal inside each new worktree, e.g. `npm install` or `uv sync`."
+        },
+        "worktreeMaster.openAfterCreate": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "newWindow",
+            "currentWindow",
+            "addToWorkspace",
+            "startAgent",
+            "none"
+          ],
+          "default": "ask",
+          "description": "What to do with a newly created worktree."
+        },
+        "worktreeMaster.autoRefreshInterval": {
+          "type": "number",
+          "default": 30,
+          "minimum": 0,
+          "description": "Seconds between automatic refreshes while the Worktrees view is visible (0 = off). Changes to HEAD, the index, and branches are picked up immediately regardless; this catches unsaved-to-git edits in other worktrees."
+        },
+        "worktreeMaster.showStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the current worktree in the status bar (click to switch)."
+        },
+        "worktreeMaster.maxFilesPerGroup": {
+          "type": "number",
+          "default": 500,
+          "description": "Maximum files listed under each change group."
+        },
+        "worktreeMaster.maxCommits": {
+          "type": "number",
+          "default": 100,
+          "description": "Maximum commits listed per worktree."
+        },
+        "worktreeMaster.symlinkFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Paths to **symlink** (not copy) from the main worktree into new worktrees, e.g. `[\"node_modules\"]` to skip reinstalling. Only safe when branches share dependencies."
+        },
+        "worktreeMaster.env.file": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "If set (e.g. `.env.worktree`), each new worktree gets this file with a unique `WORKTREE_SLOT`, `WORKTREE_PORT_OFFSET`, `COMPOSE_PROJECT_NAME` and the ports from `#worktreeMaster.env.ports#`, so parallel worktrees/agents don't fight over ports, containers or databases. The file is added to `.git/info/exclude`."
+        },
+        "worktreeMaster.env.ports": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "default": {
+            "PORT": 3000
+          },
+          "markdownDescription": "Port variables to write to the env file: each gets `base + slot × portStep`. Example: `{\"PORT\": 3000, \"DB_PORT\": 5432, \"REDIS_PORT\": 6379}`."
+        },
+        "worktreeMaster.env.portStep": {
+          "type": "number",
+          "default": 10,
+          "description": "Port distance between worktree slots."
+        },
+        "worktreeMaster.snapshotBeforeRemove": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Before removing a worktree, save its uncommitted work (including small ignored files like `.env` edits or notes) as a snapshot under `refs/worktree-snapshots/`, restorable from the **Snapshots** node. Unmerged branch tips are always snapshotted before force-deleting."
+        },
+        "worktreeMaster.regenerablePaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "node_modules",
+            ".venv",
+            "venv",
+            "__pycache__",
+            "*.pyc",
+            "dist",
+            "build",
+            "out",
+            "target",
+            ".next",
+            ".nuxt",
+            ".turbo",
+            ".cache",
+            ".parcel-cache",
+            "coverage",
+            ".pytest_cache",
+            ".mypy_cache",
+            ".ruff_cache",
+            ".tox",
+            ".gradle",
+            ".DS_Store",
+            "*.log",
+            "*.tsbuildinfo"
+          ],
+          "description": "Ignored files/folders that can be regenerated, so losing them on removal is not worth a warning or a snapshot. Matched against each path segment; * and ? are supported."
+        },
+        "worktreeMaster.github.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show pull request state and checks for each worktree's branch using the GitHub CLI (`gh`). Needs `gh auth login`."
+        },
+        "worktreeMaster.github.ghPath": {
+          "type": "string",
+          "default": "gh",
+          "description": "Path to the GitHub CLI."
+        },
+        "worktreeMaster.agents.detect": {
+          "type": "boolean",
+          "default": true,
+          "description": "Detect AI coding agents (Claude Code, Codex, Aider, Gemini CLI, …) running in each worktree. Linux and macOS."
+        },
+        "worktreeMaster.agents.processNames": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "claude",
+            "codex",
+            "aider",
+            "gemini",
+            "cursor-agent",
+            "opencode",
+            "goose",
+            "amp",
+            "copilot",
+            "crush",
+            "qwen",
+            "cline",
+            "kiro-cli",
+            "droid"
+          ],
+          "description": "Executable names treated as agents."
+        },
+        "worktreeMaster.agents.pollSeconds": {
+          "type": "number",
+          "default": 10,
+          "minimum": 3,
+          "description": "How often to look for agent processes and other VS Code windows."
+        },
+        "worktreeMaster.agents.activeSeconds": {
+          "type": "number",
+          "default": 90,
+          "description": "An agent counts as \"working\" if its worktree changed within this many seconds, otherwise \"idle\"."
+        },
+        "worktreeMaster.agents.notifyWhenIdle": {
+          "type": "boolean",
+          "default": true,
+          "description": "Notify when an agent goes from working to idle (finished, or waiting for your input)."
+        },
+        "worktreeMaster.agents.command": {
+          "type": "string",
+          "default": "claude",
+          "markdownDescription": "Command for **Start Agent**. The prompt is appended as a quoted argument, or substituted for `${prompt}` if present. Examples: `claude`, `codex`, `aider --message ${prompt}`."
+        },
+        "worktreeMaster.staleAfterDays": {
+          "type": "number",
+          "default": 14,
+          "description": "Mark worktrees with no activity for this many days as stale (0 = never)."
+        },
+        "worktreeMaster.sortBy": {
+          "type": "string",
+          "enum": [
+            "name",
+            "activity"
+          ],
+          "default": "name",
+          "description": "Order of worktrees after the main and open ones."
+        },
+        "worktreeMaster.showDiskUsage": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show sizes measured by \"Show Disk Usage\" next to each worktree."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node --test out/test/*.test.js",
+    "package": "npm run compile && vsce package -o git-worktree-master.vsix",
+    "vscode:prepublish": "npm run compile",
+    "publish": "npm test && vsce publish",
+    "publish:ovsx": "npx ovsx publish git-worktree-master.vsix"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.2.1",
+    "typescript": "^5.6.3"
+  }
+}
