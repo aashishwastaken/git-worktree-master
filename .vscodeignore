@@ -8,3 +8,5 @@ node_modules/**
 .gitignore
 resources/icon.svg
 images/**
+.github/**
+scripts/**

@@ -1,0 +1,84 @@
+name: Release
+
+# Publishes when a version tag is pushed, e.g. `npm version patch && git push --follow-tags`.
+# Needs repository secrets:
+#   VSCE_PAT  Azure DevOps token with Marketplace > Manage scope (publisher AashishPrasad)
+#   OVSX_PAT  Open VSX access token (optional; Open VSX is skipped without it)
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Build and package only, do not publish
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # create the GitHub release
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+      PUBLISH: ${{ github.event_name == 'push' || inputs.dry_run == false }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check tag matches package.json version
+        if: github.event_name == 'push'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+
+      - run: npm ci
+
+      - run: npm test
+
+      - name: Package
+        run: npm run package
+
+      - name: Release notes from CHANGELOG
+        run: node scripts/release-notes.js > release-notes.md
+
+      - name: Publish to VS Code Marketplace
+        if: env.PUBLISH == 'true' && env.VSCE_PAT != ''
+        run: npx vsce publish --packagePath git-worktree-master.vsix --skip-duplicate
+
+      - name: Publish to Open VSX
+        if: env.PUBLISH == 'true' && env.OVSX_PAT != ''
+        run: npx --yes ovsx@0.10.11 publish git-worktree-master.vsix --skip-duplicate
+
+      - name: Warn about skipped stores
+        if: env.PUBLISH == 'true' && (env.VSCE_PAT == '' || env.OVSX_PAT == '')
+        run: |
+          [ -z "$VSCE_PAT" ] && echo "::warning::VSCE_PAT secret not set; skipped the VS Code Marketplace"
+          [ -z "$OVSX_PAT" ] && echo "::warning::OVSX_PAT secret not set; skipped Open VSX"
+          true
+
+      - name: GitHub release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release-notes.md
+          files: git-worktree-master.vsix
+
+      - name: Upload VSIX
+        uses: actions/upload-artifact@v4
+        with:
+          name: git-worktree-master-vsix
+          path: git-worktree-master.vsix

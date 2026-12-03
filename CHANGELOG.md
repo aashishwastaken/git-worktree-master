@@ -4,6 +4,8 @@
 
 - **Card view**: an alternative layout for the Worktrees view. One colour-coded card per worktree, with state icons, status chips (agent, changes, PR checks, ahead/behind), notes, conflict warnings, expandable changed files and one-click actions. Right-click or ⋯ gives every other action. Filter box included. Toggle with the title-bar button or `worktreeMaster.viewStyle`.
 - Description and README now focus on AI-agent workflows.
+- Fix: snapshots (taken before removing a worktree) no longer fail when git has no `user.name`/`user.email` configured.
+- CI and release workflows: tests on Linux and macOS; tag `vX.Y.Z` to publish to the VS Code Marketplace and Open VSX.
 
 ## 0.2.0
 

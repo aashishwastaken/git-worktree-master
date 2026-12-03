@@ -155,3 +155,27 @@ code --install-extension git-worktree-master.vsix --force
 ```
 
 Press F5 in this folder to launch an Extension Development Host.
+
+## Releasing
+
+Two GitHub Actions workflows do the work:
+
+- **CI** (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request. It runs the tests on Linux and macOS, packages the extension, and attaches the `.vsix` as a build artifact.
+- **Release** (`.github/workflows/release.yml`) runs when a `v*.*.*` tag is pushed. It checks that the tag matches `package.json`, runs the tests, publishes to the VS Code Marketplace and Open VSX, and creates a GitHub Release with the `.vsix` and the CHANGELOG section as notes.
+
+One-time setup, under the repo's **Settings → Secrets and variables → Actions**:
+
+| Secret | Where to get it |
+| --- | --- |
+| `VSCE_PAT` | Azure DevOps → User settings → Personal access tokens. Organization: **All accessible organizations**; scope: **Marketplace → Manage**. |
+| `OVSX_PAT` | open-vsx.org → Settings → Access Tokens (optional; Open VSX is skipped without it). |
+
+To cut a release:
+
+```sh
+# 1. Add a "## x.y.z" section at the top of CHANGELOG.md and commit it
+npm version patch          # or minor / major: bumps package.json, commits, tags vX.Y.Z
+git push --follow-tags     # the tag triggers the Release workflow
+```
+
+Re-running a release is safe: already-published versions are skipped. **Actions → Release → Run workflow** does a dry run (build and package only) by default.

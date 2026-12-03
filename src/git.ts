@@ -498,12 +498,23 @@ export async function snapshotWorktree(worktreePath: string, label: string, extr
     const tree = (await git(worktreePath, ['write-tree'], { env })).trim();
     const head = (await tryGit(worktreePath, ['rev-parse', '--verify', '--quiet', 'HEAD']))?.trim();
     if (head && (await git(worktreePath, ['rev-parse', `${head}^{tree}`])).trim() === tree) return undefined;
-    const sha = (await git(worktreePath, ['commit-tree', tree, ...(head ? ['-p', head] : []), '-m', `[worktree] ${label}`])).trim();
+    const sha = (await git(worktreePath, ['commit-tree', tree, ...(head ? ['-p', head] : []), '-m', `[worktree] ${label}`], { env: await identityFallback(worktreePath) })).trim();
     await saveSnapshotRef(worktreePath, label, sha);
     return sha;
   } finally {
     fs.rmSync(tmpIndex, { force: true });
   }
+}
+
+/**
+ * Snapshots are commits, which need an author. If git has no identity configured, use a
+ * neutral one instead of failing (a failed snapshot would block removing the worktree).
+ */
+async function identityFallback(cwd: string): Promise<Record<string, string> | undefined> {
+  if (await tryGit(cwd, ['var', 'GIT_COMMITTER_IDENT'])) return undefined;
+  const name = 'Git Worktree Master';
+  const email = 'worktree-master@localhost';
+  return { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email };
 }
 
 /** Keeps a branch tip reachable before the branch is deleted. */
