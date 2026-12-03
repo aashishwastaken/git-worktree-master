@@ -119,7 +119,7 @@ All settings are under `worktreeMaster.`.
 
 ## Install
 
-From the VS Code Marketplace: search for **Git Worktree Master**, or run `code --install-extension aashishwastaken.git-worktree-master`. Cursor, VSCodium and other Open VSX editors use the same ID.
+From the VS Code Marketplace: search for **Git Worktree Master**, or run `code --install-extension AashishPrasad.git-worktree-master`. Cursor, VSCodium and other Open VSX editors use the same ID.
 
 ## Development
 

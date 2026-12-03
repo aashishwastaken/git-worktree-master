@@ -3,7 +3,7 @@
   "displayName": "Git Worktree Master",
   "description": "Manage git worktrees and the AI agents working in them: changes, unmerged commits, PR status, conflict radar, agent activity, notes, safe cleanup with snapshots.",
   "version": "0.2.0",
-  "publisher": "aashishwastaken",
+  "publisher": "AashishPrasad",
   "author": {
     "name": "Aashish Prasad"
   },
