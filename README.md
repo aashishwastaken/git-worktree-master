@@ -1,18 +1,41 @@
 # Git Worktree Master
 
-A VS Code sidebar for git worktrees, and for the AI coding agents (Claude Code, Codex, Aider, Gemini CLI, Copilot, Cursor agents…) running in them.
+**Git worktrees for AI agent workflows.** Run Claude Code, Codex, Copilot, Aider, Gemini CLI or Cursor agents in parallel, each in its own worktree, and keep track of all of them from one VS Code sidebar.
 
-It answers the questions you have when several worktrees and agents are in flight:
+![Card view: one card per worktree with agent status, changes, PR checks and conflict warnings](images/cards.png)
 
-- What's in each worktree right now (uncommitted changes, unmerged commits)?
-- Which agent is working, and which one stopped and is waiting for me?
-- Will these branches conflict with each other or with `main`?
-- Which worktrees are merged and safe to delete, and how much disk are they using?
-- What was this worktree for again?
+## Built for parallel AI agents
+
+Worktrees let several agents work on the same repo without touching each other's files. Using them that way brings new problems, and this extension is built around them:
+
+| Problem | What Git Worktree Master does |
+| --- | --- |
+| "Which agent is still working, and which one is waiting for me?" | Detects agent processes in each worktree and shows **working** (files changing) or **idle**. Notifies you when an agent goes idle; the view badge counts idle agents. |
+| "Two agents edited the same file and I only found out at merge time." | **Conflict radar**: files that several worktrees are changing, plus conflicts with `main` predicted by `git merge-tree`, before anything is merged. |
+| "Which attempt is best?" | **Compare** two worktrees in one multi-file diff, or **Review All Changes** a branch would contribute. |
+| "I deleted a worktree and lost the agent's uncommitted work / my `.env`." | Removal **snapshots** uncommitted work, at-risk ignored files and unmerged branch tips first. Restore them any time. |
+| "Agents fight over port 3000 / the same database." | Optional per-worktree env file with unique ports and `COMPOSE_PROJECT_NAME`. |
+| "Setting up each worktree is tedious." | Copies `.env` and `.worktreeinclude` files, symlinks `node_modules`, runs a setup command, then **Start Agent** launches your agent with the task as its prompt. |
+| "15 forgotten worktrees are eating my disk." | Disk usage, stale markers, and a cleanup that uses PR merged state and never touches busy or dirty worktrees. |
+| "What was this worktree for?" | Notes (the agent's task) and coloured labels, shared across windows. |
+
+## List or cards
+
+The Worktrees view comes in two layouts. Switch with the button in the view's title bar, or the `worktreeMaster.viewStyle` setting.
+
+- **List** (default): a compact tree like the Explorer. Expand a worktree to see its files, commits, PR and conflicts.
+- **Cards**: one colour-coded card per worktree, with:
+  - a coloured stripe: your label's colour, otherwise red for predicted conflicts, blue for an agent working, yellow for an agent idle, orange for uncommitted changes, purple for a merged PR, green for clean
+  - an icon showing its state (spinning while an agent works)
+  - status chips, the note, conflict warnings and an expandable list of changed files
+  - one-click buttons: open, terminal, start agent, review, compare, label, note, remove
+  - right-click or **⋯** for every other action
+
+  A filter box searches by branch, label, note or agent. Cards lay out in a grid when the sidebar or panel is wide.
 
 ## The Worktrees view
 
-Each worktree row shows its branch plus a compact summary:
+In the list layout, each worktree row shows its branch plus a compact summary:
 
 | Badge | Meaning |
 | --- | --- |
@@ -113,6 +136,7 @@ Load it from your dev scripts or `docker compose --env-file .env.worktree`. The 
 | `regenerablePaths` | `node_modules`, `.venv`, … | Ignored paths that are fine to lose. |
 | `staleAfterDays` | `14` | |
 | `sortBy` | `name` | or `activity`. |
+| `viewStyle` | `list` | `list` or `cards`. |
 | `autoRefreshInterval` | `30` | Seconds; `0` disables polling. |
 
 All settings are under `worktreeMaster.`.

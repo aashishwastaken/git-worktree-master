@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import type { WebviewContext } from './cards';
 import * as g from './git';
 import { LABEL_COLORS, LabelColor } from './meta';
 import { Model, RepoInfo, WorktreeInfo } from './model';
@@ -19,12 +20,14 @@ export class Commands {
     const cmd = (id: string, fn: (...args: any[]) => unknown) =>
       vscode.commands.registerCommand(`worktreeMaster.${id}`, async (...args: any[]) => {
         try {
-          await fn.apply(this, args);
+          await fn.apply(this, [this.resolveArg(args[0]), ...args.slice(1)]);
         } catch (e) {
           vscode.window.showErrorMessage(`Worktrees: ${errorMessage(e)}`);
         }
       });
     return [
+      cmd('useCardView', () => setViewStyle('cards')),
+      cmd('useListView', () => setViewStyle('list')),
       cmd('refresh', () => {
         this.model.invalidatePullRequests();
         return this.model.refresh(true);
@@ -103,6 +106,34 @@ export class Commands {
         vscode.window.showInformationMessage(n ? `Excluded ${plural(n, 'nested worktree folder')} from Explorer, Search and file watching.` : 'No nested worktrees to exclude.');
       }),
     ];
+  }
+
+  /** Turns the context object sent by the card view (or its right-click menu) into a tree node. */
+  private resolveArg(arg: unknown): unknown {
+    const c = arg as WebviewContext | undefined;
+    if (!c || typeof c !== 'object' || !('webviewSection' in c)) return arg;
+    const repo = this.model.repos.find((r) => r.commonDir === c.repo);
+    switch (c.webviewSection) {
+      case 'worktree': {
+        const w = c.path ? this.model.findByPath(c.path) : undefined;
+        return w && new WorktreeNode(w);
+      }
+      case 'file': {
+        const w = c.path ? this.model.findByPath(c.path) : undefined;
+        const change = w && c.group ? w.status?.[c.group].find((f) => f.path === c.file) : undefined;
+        return w && change && new FileNode(w, change);
+      }
+      case 'snapshot': {
+        const snap = repo?.snapshots.find((s) => s.ref === c.ref);
+        return repo && snap && new SnapshotNode(repo, snap);
+      }
+      case 'orphan': {
+        const orphan = repo?.orphans.find((o) => o.path === c.path);
+        return repo && orphan && new OrphanNode(repo, orphan);
+      }
+      case 'repo':
+        return repo && new RepoNode(repo);
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -1056,6 +1087,10 @@ export class Commands {
 }
 
 // ---------------------------------------------------------------------------
+
+async function setViewStyle(style: 'list' | 'cards'): Promise<void> {
+  await vscode.workspace.getConfiguration('worktreeMaster').update('viewStyle', style, vscode.ConfigurationTarget.Global);
+}
 
 export async function openPath(p: string, mode: OpenMode, name: string): Promise<void> {
   const uri = vscode.Uri.file(p);

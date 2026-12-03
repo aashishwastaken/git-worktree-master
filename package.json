@@ -1,8 +1,8 @@
 {
   "name": "git-worktree-master",
   "displayName": "Git Worktree Master",
-  "description": "Manage git worktrees and the AI agents working in them: changes, unmerged commits, PR status, conflict radar, agent activity, notes, safe cleanup with snapshots.",
-  "version": "0.2.0",
+  "description": "Git worktrees for AI agent workflows: see which agent (Claude Code, Codex, Copilot…) is working or waiting in each worktree, catch conflicts between parallel agents early, review their changes, and clean up without losing work.",
+  "version": "0.3.0",
   "publisher": "AashishPrasad",
   "author": {
     "name": "Aashish Prasad"
@@ -37,7 +37,12 @@
     "claude",
     "copilot",
     "codex",
-    "parallel"
+    "parallel",
+    "ai",
+    "ai agents",
+    "claude code",
+    "cursor",
+    "multi-agent"
   ],
   "extensionKind": [
     "workspace"
@@ -62,7 +67,16 @@
           "id": "worktreeMaster.worktrees",
           "name": "Worktrees",
           "icon": "resources/worktree.svg",
-          "contextualTitle": "Git Worktrees"
+          "contextualTitle": "Git Worktrees",
+          "when": "config.worktreeMaster.viewStyle != cards"
+        },
+        {
+          "type": "webview",
+          "id": "worktreeMaster.cards",
+          "name": "Worktrees",
+          "icon": "resources/worktree.svg",
+          "contextualTitle": "Git Worktrees",
+          "when": "config.worktreeMaster.viewStyle == cards"
         }
       ]
     },
@@ -319,6 +333,18 @@
         "title": "Open in New Window",
         "category": "Worktrees",
         "icon": "$(empty-window)"
+      },
+      {
+        "command": "worktreeMaster.useCardView",
+        "title": "Show as Cards",
+        "category": "Worktrees",
+        "icon": "$(layout-panel-justify)"
+      },
+      {
+        "command": "worktreeMaster.useListView",
+        "title": "Show as List",
+        "category": "Worktrees",
+        "icon": "$(list-tree)"
       }
     ],
     "menus": {
@@ -370,6 +396,14 @@
         {
           "command": "worktreeMaster.openOrphan",
           "when": "false"
+        },
+        {
+          "command": "worktreeMaster.useCardView",
+          "when": "config.worktreeMaster.viewStyle != cards"
+        },
+        {
+          "command": "worktreeMaster.useListView",
+          "when": "config.worktreeMaster.viewStyle == cards"
         }
       ],
       "view/title": [
@@ -411,6 +445,56 @@
         {
           "command": "worktreeMaster.excludeNested",
           "when": "view == worktreeMaster.worktrees",
+          "group": "3_settings@1"
+        },
+        {
+          "command": "worktreeMaster.useCardView",
+          "when": "view == worktreeMaster.worktrees",
+          "group": "navigation@4"
+        },
+        {
+          "command": "worktreeMaster.create",
+          "when": "view == worktreeMaster.cards",
+          "group": "navigation@1"
+        },
+        {
+          "command": "worktreeMaster.switch",
+          "when": "view == worktreeMaster.cards",
+          "group": "navigation@2"
+        },
+        {
+          "command": "worktreeMaster.refresh",
+          "when": "view == worktreeMaster.cards",
+          "group": "navigation@3"
+        },
+        {
+          "command": "worktreeMaster.useListView",
+          "when": "view == worktreeMaster.cards",
+          "group": "navigation@4"
+        },
+        {
+          "command": "worktreeMaster.fetch",
+          "when": "view == worktreeMaster.cards",
+          "group": "1_repo@1"
+        },
+        {
+          "command": "worktreeMaster.diskUsage",
+          "when": "view == worktreeMaster.cards",
+          "group": "1_repo@2"
+        },
+        {
+          "command": "worktreeMaster.cleanup",
+          "when": "view == worktreeMaster.cards",
+          "group": "2_cleanup@1"
+        },
+        {
+          "command": "worktreeMaster.prune",
+          "when": "view == worktreeMaster.cards",
+          "group": "2_cleanup@2"
+        },
+        {
+          "command": "worktreeMaster.excludeNested",
+          "when": "view == worktreeMaster.cards",
           "group": "3_settings@1"
         }
       ],
@@ -645,11 +729,176 @@
           "when": "view == worktreeMaster.worktrees && viewItem == orphan",
           "group": "1_orphan@2"
         }
+      ],
+      "webview/context": [
+        {
+          "command": "worktreeMaster.openInNewWindow",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !missing",
+          "group": "1_open@1"
+        },
+        {
+          "command": "worktreeMaster.openInCurrentWindow",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !missing && !isOpen",
+          "group": "1_open@2"
+        },
+        {
+          "command": "worktreeMaster.addToWorkspace",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !missing && !isOpen",
+          "group": "1_open@3"
+        },
+        {
+          "command": "worktreeMaster.openTerminal",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !missing",
+          "group": "1_open@4"
+        },
+        {
+          "command": "worktreeMaster.startAgent",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !missing",
+          "group": "1_open@5"
+        },
+        {
+          "command": "worktreeMaster.review",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !missing",
+          "group": "2_review@1"
+        },
+        {
+          "command": "worktreeMaster.compareWith",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !missing",
+          "group": "2_review@2"
+        },
+        {
+          "command": "worktreeMaster.openPullRequest",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && hasPr",
+          "group": "2_review@3"
+        },
+        {
+          "command": "worktreeMaster.createPullRequest",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !missing && hasBranch && !hasPr",
+          "group": "2_review@4"
+        },
+        {
+          "command": "worktreeMaster.setLabel",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree'",
+          "group": "3_meta@1"
+        },
+        {
+          "command": "worktreeMaster.editNote",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree'",
+          "group": "3_meta@2"
+        },
+        {
+          "command": "worktreeMaster.clearLabelAndNote",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && hasMeta",
+          "group": "3_meta@3"
+        },
+        {
+          "command": "worktreeMaster.pull",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !missing && hasBranch",
+          "group": "4_git@1"
+        },
+        {
+          "command": "worktreeMaster.push",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !missing && hasBranch",
+          "group": "4_git@2"
+        },
+        {
+          "command": "worktreeMaster.snapshot",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !missing",
+          "group": "4_git@3"
+        },
+        {
+          "command": "worktreeMaster.writeEnvFile",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !missing",
+          "group": "4_git@4"
+        },
+        {
+          "command": "worktreeMaster.revealInOS",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !missing && !remoteName",
+          "group": "5_tools@1"
+        },
+        {
+          "command": "worktreeMaster.copyPath",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree'",
+          "group": "5_tools@2"
+        },
+        {
+          "command": "worktreeMaster.copyBranchName",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && hasBranch",
+          "group": "5_tools@3"
+        },
+        {
+          "command": "worktreeMaster.lock",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !isMain && !locked",
+          "group": "6_manage@1"
+        },
+        {
+          "command": "worktreeMaster.unlock",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && locked",
+          "group": "6_manage@1"
+        },
+        {
+          "command": "worktreeMaster.move",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !isMain && !missing && !isOpen",
+          "group": "6_manage@2"
+        },
+        {
+          "command": "worktreeMaster.remove",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'worktree' && !isMain",
+          "group": "9_remove@1"
+        },
+        {
+          "command": "worktreeMaster.viewSnapshot",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'snapshot'",
+          "group": "1_snap@1"
+        },
+        {
+          "command": "worktreeMaster.restoreSnapshot",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'snapshot'",
+          "group": "1_snap@2"
+        },
+        {
+          "command": "worktreeMaster.deleteSnapshot",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'snapshot'",
+          "group": "9_snap@1"
+        },
+        {
+          "command": "worktreeMaster.reattach",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'orphan'",
+          "group": "1_orphan@1"
+        },
+        {
+          "command": "worktreeMaster.openOrphan",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'orphan'",
+          "group": "1_orphan@2"
+        },
+        {
+          "command": "worktreeMaster.create",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'repo'",
+          "group": "1_repo@1"
+        },
+        {
+          "command": "worktreeMaster.cleanup",
+          "when": "webviewId == 'worktreeMaster.cards' && webviewSection == 'repo'",
+          "group": "1_repo@2"
+        }
       ]
     },
     "configuration": {
       "title": "Git Worktree Master",
       "properties": {
+        "worktreeMaster.viewStyle": {
+          "type": "string",
+          "enum": [
+            "list",
+            "cards"
+          ],
+          "enumDescriptions": [
+            "Compact tree, like the Explorer (expand worktrees to see files and commits).",
+            "Colour-coded cards with icons, status chips, notes and one-click actions."
+          ],
+          "default": "list",
+          "markdownDescription": "How the Worktrees view looks. Toggle with the button in the view's title bar."
+        },
         "worktreeMaster.pathTemplate": {
           "type": "string",
           "default": "${repoParent}/${repoName}.${branch}",
@@ -854,17 +1103,19 @@
     }
   },
   "scripts": {
-    "compile": "tsc -p ./",
+    "compile": "npm run copy-assets && tsc -p ./",
     "watch": "tsc -watch -p ./",
     "test": "npm run compile && node --test out/test/*.test.js",
     "package": "npm run compile && vsce package -o git-worktree-master.vsix",
     "vscode:prepublish": "npm run compile",
     "publish": "npm test && vsce publish",
-    "publish:ovsx": "npx ovsx publish git-worktree-master.vsix"
+    "publish:ovsx": "npx ovsx publish git-worktree-master.vsix",
+    "copy-assets": "node -e \"const fs=require('fs');fs.mkdirSync('media/codicons',{recursive:true});for(const f of ['codicon.css','codicon.ttf'])fs.copyFileSync('node_modules/@vscode/codicons/dist/'+f,'media/codicons/'+f)\""
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
     "@types/vscode": "^1.90.0",
+    "@vscode/codicons": "^0.0.36",
     "@vscode/vsce": "^3.2.1",
     "typescript": "^5.6.3"
   }

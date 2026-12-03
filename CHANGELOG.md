@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- **Card view**: an alternative layout for the Worktrees view. One colour-coded card per worktree, with state icons, status chips (agent, changes, PR checks, ahead/behind), notes, conflict warnings, expandable changed files and one-click actions. Right-click or ⋯ gives every other action. Filter box included. Toggle with the title-bar button or `worktreeMaster.viewStyle`.
+- Description and README now focus on AI-agent workflows.
+
 ## 0.2.0
 
 First public release as **Git Worktree Master**.

@@ -1,6 +1,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { DEFAULT_AGENT_NAMES, findAgentProcesses, readPresence, removePresence, writePresence } from './agents';
+import { CARDS_VIEW_ID, CardsViewProvider } from './cards';
 import { Commands, openTerminal } from './commands';
 import * as g from './git';
 import { MetaStore } from './meta';
@@ -20,9 +21,13 @@ export function activate(context: vscode.ExtensionContext): void {
   const windowId = vscode.env.sessionId;
 
   let treeView: vscode.TreeView<unknown> | undefined;
-  const model = new Model(() => !!treeView?.visible, meta, windowId);
+  let cards: CardsViewProvider | undefined;
+  // Only one of the two views (list or cards) is shown, per the viewStyle setting.
+  const anyViewVisible = () => !!treeView?.visible || !!cards?.visible;
+  const model = new Model(anyViewVisible, meta, windowId);
   const provider = new WorktreeTreeProvider(model);
   treeView = vscode.window.createTreeView('worktreeMaster.worktrees', { treeDataProvider: provider, showCollapseAll: true });
+  cards = new CardsViewProvider(context.extensionUri, model);
   const statusBar = vscode.window.createStatusBarItem('worktreeMaster.status', vscode.StatusBarAlignment.Left, 50);
   statusBar.name = 'Git Worktree';
   statusBar.command = 'worktreeMaster.switch';
@@ -37,7 +42,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const poller = new Poller(
     () => config<number>('autoRefreshInterval') ?? 30,
     () => {
-      if (treeView?.visible && vscode.window.state.focused) model.refresh(true);
+      if (anyViewVisible() && vscode.window.state.focused) model.refresh(true);
     },
   );
 
@@ -50,6 +55,8 @@ export function activate(context: vscode.ExtensionContext): void {
     watchers,
     poller,
     activity,
+    cards,
+    vscode.window.registerWebviewViewProvider(CARDS_VIEW_ID, cards, { webviewOptions: { retainContextWhenHidden: false } }),
     ...new Commands(model).register(),
     vscode.workspace.registerTextDocumentContentProvider(GIT_SCHEME, new GitContentProvider()),
     vscode.window.registerFileDecorationProvider(new StatusDecorationProvider()),
@@ -57,7 +64,7 @@ export function activate(context: vscode.ExtensionContext): void {
     model.onDidChange(() => {
       watchers.ensure(model);
       updateStatusBar(statusBar, model);
-      updateViewState(treeView!, model);
+      updateViewState(treeView!, cards!, model);
       activity.checkIdle();
       suggestExcludingNested(context, model);
     }),
@@ -92,7 +99,7 @@ function gitPathSetting(): string | undefined {
   return Array.isArray(p) ? p[0] : p || undefined;
 }
 
-function updateViewState(view: vscode.TreeView<unknown>, model: Model): void {
+function updateViewState(view: vscode.TreeView<unknown>, cards: CardsViewProvider, model: Model): void {
   const state = !vscode.workspace.workspaceFolders?.length ? 'noFolder' : model.repos.length === 0 ? 'noRepo' : 'ok';
   vscode.commands.executeCommand('setContext', 'worktreeMaster.state', state);
   const all = model.allWorktrees();
@@ -102,6 +109,7 @@ function updateViewState(view: vscode.TreeView<unknown>, model: Model): void {
   // Badge = agents that stopped changing files, i.e. probably done or waiting for you.
   const idle = all.filter((w) => agentState(w) === 'idle').length;
   view.badge = idle ? { value: idle, tooltip: `${plural(idle, 'agent')} idle (done or waiting for input)` } : undefined;
+  cards.badge = view.badge;
 }
 
 function updateStatusBar(item: vscode.StatusBarItem, model: Model): void {
