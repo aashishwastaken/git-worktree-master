@@ -512,7 +512,7 @@ export async function snapshotWorktree(worktreePath: string, label: string, extr
  */
 async function identityFallback(cwd: string): Promise<Record<string, string> | undefined> {
   if (await tryGit(cwd, ['var', 'GIT_COMMITTER_IDENT'])) return undefined;
-  const name = 'Git Worktree Master';
+  const name = 'Git Worktree AI Master';
   const email = 'worktree-master@localhost';
   return { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email };
 }

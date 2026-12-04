@@ -1,4 +1,4 @@
-# Git Worktree Master
+# Git Worktree AI Master
 
 **Git worktrees for AI agent workflows.** Run Claude Code, Codex, Copilot, Aider, Gemini CLI or Cursor agents in parallel, each in its own worktree, and keep track of all of them from one VS Code sidebar.
 
@@ -8,7 +8,7 @@
 
 Worktrees let several agents work on the same repo without touching each other's files. Using them that way brings new problems, and this extension is built around them:
 
-| Problem | What Git Worktree Master does |
+| Problem | What Git Worktree AI Master does |
 | --- | --- |
 | "Which agent is still working, and which one is waiting for me?" | Detects agent processes in each worktree and shows **working** (files changing) or **idle**. Notifies you when an agent goes idle; the view badge counts idle agents. |
 | "Two agents edited the same file and I only found out at merge time." | **Conflict radar**: files that several worktrees are changing, plus conflicts with `main` predicted by `git merge-tree`, before anything is merged. |
@@ -143,7 +143,7 @@ All settings are under `worktreeMaster.`.
 
 ## Install
 
-From the VS Code Marketplace: search for **Git Worktree Master**, or run `code --install-extension AashishPrasad.git-worktree-master`. Cursor, VSCodium and other Open VSX editors use the same ID.
+From the VS Code Marketplace: search for **Git Worktree AI Master**, or run `code --install-extension AashishPrasad.git-worktree-master`. Cursor, VSCodium and other Open VSX editors use the same ID.
 
 ## Development
 

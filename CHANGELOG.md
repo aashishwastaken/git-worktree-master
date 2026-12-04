@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Renamed to **Git Worktree AI Master**. The extension ID (`AashishPrasad.git-worktree-master`), settings and commands are unchanged, so existing installs update in place.
+
 ## 0.3.0
 
 - **Card view**: an alternative layout for the Worktrees view. One colour-coded card per worktree, with state icons, status chips (agent, changes, PR checks, ahead/behind), notes, conflict warnings, expandable changed files and one-click actions. Right-click or ⋯ gives every other action. Filter box included. Toggle with the title-bar button or `worktreeMaster.viewStyle`.

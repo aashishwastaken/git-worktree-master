@@ -1,8 +1,8 @@
 {
   "name": "git-worktree-master",
-  "displayName": "Git Worktree Master",
+  "displayName": "Git Worktree AI Master",
   "description": "Git worktrees for AI agent workflows: see which agent (Claude Code, Codex, Copilot…) is working or waiting in each worktree, catch conflicts between parallel agents early, review their changes, and clean up without losing work.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "publisher": "AashishPrasad",
   "author": {
     "name": "Aashish Prasad"
@@ -884,7 +884,7 @@
       ]
     },
     "configuration": {
-      "title": "Git Worktree Master",
+      "title": "Git Worktree AI Master",
       "properties": {
         "worktreeMaster.viewStyle": {
           "type": "string",
